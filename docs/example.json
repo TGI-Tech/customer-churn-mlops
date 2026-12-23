@@ -1,0 +1,10 @@
+{
+  "tenure": 1,
+  "MonthlyCharges": 95.0,
+  "Contract": "Month-to-month",
+  "InternetService": "Fiber optic",
+  "OnlineSecurity": "No",
+  "TechSupport": "No",
+  "PaymentMethod": "Electronic check",
+  "PaperlessBilling": "Yes"
+}

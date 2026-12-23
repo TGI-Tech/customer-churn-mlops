@@ -1,5 +1,7 @@
 # Customer Churn: from CSV to Monitored API
 
+[![pipeline](https://github.com/TGI-Tech/customer-churn-mlops/actions/workflows/pipeline.yml/badge.svg)](https://github.com/TGI-Tech/customer-churn-mlops/actions/workflows/pipeline.yml)
+
 Predicts which customers are likely to leave, so a company can contact them in time. The project covers the full path: data, training, API, Kubernetes and monitoring.
 
 ```mermaid
@@ -79,6 +81,16 @@ python scripts/recovery_test.py --context kind-kind --rto 60
 ```
 
 The last command deletes the running copies on purpose, measures the outage and fails if recovery takes longer than the objective (RTO).
+
+## Automatic pipeline
+
+On every change, [GitHub Actions](.github/workflows/pipeline.yml):
+
+1. trains the model and refuses it if the quality is too low
+2. runs the tests
+3. builds the image and deploys it to a temporary Kubernetes cluster
+4. asks for a prediction
+5. deletes the running copies and checks that the service recovers within 60 seconds
 
 ## Troubleshooting
 

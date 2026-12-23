@@ -1,0 +1,51 @@
+name: pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Train the model and check its quality
+        run: python -m churn.train
+      - run: pytest -q
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t customer-churn:local .
+      - name: Create a temporary Kubernetes cluster
+        run: |
+          kind create cluster --wait 90s
+          kind load docker-image customer-churn:local
+      - name: Deploy
+        run: |
+          kubectl apply -f k8s/
+          kubectl rollout status deployment/churn-api --timeout=120s
+      - name: Ask for a prediction
+        run: |
+          kubectl port-forward service/churn-api 8000:80 &
+          sleep 3
+          curl --fail --silent --show-error -X POST http://localhost:8000/predict \
+            -H 'Content-Type: application/json' -d @docs/example.json
+      - name: Break it and measure recovery
+        run: python scripts/recovery_test.py --context kind-kind --rto 60
+      - if: failure()
+        run: kubectl describe pods && kubectl logs -l app=churn-api --tail=50
